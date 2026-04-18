@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Domain History Checker — Quốc Chề Tools</title>
+  <meta name="description" content="Domain History Checker powered by Wayback Machine CDX API">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:         #0b0d14;
+      --card:       #13161f;
+      --panel:      #1a1d2b;
+      --input-bg:   #1e2235;
+      --accent:     #7c6af7;
+      --accent2:    #5e54cc;
+      --green:      #1fd1a0;
+      --red:        #f96060;
+      --yellow:     #f5c518;
+      --orange:     #f59118;
+      --text:       #e8eaf6;
+      --text-dim:   #8892b0;
+      --text-muted: #4a5578;
+      --border:     #2a2f45;
+      --row-alt:    rgba(26,29,43,0.5);
+      --row-hover:  rgba(124,106,247,0.07);
+      --sel-bg:     rgba(94,84,204,0.28);
+    }
+    *,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+    html,body { height:100%; overflow:hidden; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--panel); border-radius:3px; }
+    ::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 252px; min-width:252px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      height: 100vh; overflow-y: auto; overflow-x: hidden;
+    }
+    .sb-header {
+      padding: 14px 14px 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sb-header-icon { font-size: 22px; }
+    .sb-header-title { font-size: 12px; font-weight: 700; color: var(--text); }
+    .sb-header-sub   { font-size: 9px;  color: var(--text-muted); margin-top:1px; }
+    .sb-conn {
+      padding: 4px 14px 6px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px; color: var(--text-muted);
+    }
+    .conn-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--red); flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .conn-dot.on { background: var(--green); }
+    .divider { height:1px; background:var(--border); margin: 6px 12px; }
+    .sb-section { padding: 0 14px; margin-bottom: 10px; }
+    .field-label { font-size: 11px; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; display: block; }
+    .file-row { display: flex; gap: 4px; }
+    .file-input-text {
+      flex: 1; min-width: 0;
+      background: var(--input-bg); border: 1px solid var(--border);
+      color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .btn-browse {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 6px 10px; border-radius: 8px;
+      font-size: 11px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background .15s, color .15s;
+    }
+    .btn-browse:hover { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+    .sub-hint { font-size: 9px; color: var(--text-muted); margin-top: 3px; }
+    .progress-wrap { height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; border-radius: 3px;
+      background: var(--accent); width: 0%;
+      transition: width .25s ease;
+    }
+    .progress-fill.green { background: var(--green); }
+    .chips-row { display: flex; gap: 4px; margin: 6px 0; }
+    .chip {
+      flex: 1; background: var(--input-bg); border-radius: 8px;
+      padding: 5px 4px; display: flex; flex-direction: column; align-items: center;
+    }
+    .chip-lbl { font-size: 8px; color: var(--text-muted); margin-bottom: 1px; }
+    .chip-val { font-size: 13px; font-weight: 700; }
+    .btn {
+      padding: 8px 14px; border-radius: 10px; border: none;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-primary  { background: var(--accent);  color: #fff; }
+    .btn-primary:hover:not(:disabled)  { background: var(--accent2); }
+    .btn-success  { background: var(--green);   color: #0a1a14; }
+    .btn-success:hover:not(:disabled)  { background: #14a87a; }
+    .btn-danger   { background: var(--panel);   color: var(--text); }
+    .btn-danger:hover:not(:disabled)   { background: var(--red);  color: #fff; }
+    .btn-ghost    { background: var(--panel);   color: var(--text-dim); }
+    .btn-ghost:hover:not(:disabled)    { background: #2a2f45; }
+    .btn-outline  { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled)  { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .sb-btn-group { display: flex; gap: 5px; }
+    .sb-btn-group .btn { flex: 1; font-size: 11px; padding: 7px 8px; }
+    .sb-clock { text-align: center; font-size: 9px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; padding: 4px 0 12px; }
+    input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 14px; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* Top chips bar */
+    .topbar {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 8px 16px; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .top-chip {
+      background: var(--panel); border-radius: 8px;
+      padding: 4px 12px; display: flex; flex-direction: column; align-items: center; min-width: 70px;
+    }
+    .top-chip .tc-lbl { font-size: 9px;  color: var(--text-muted); }
+    .top-chip .tc-val { font-size: 16px; font-weight: 700; margin-top: 1px; }
+
+    /* Content area */
+    .content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 10px 14px 6px; }
+
+    /* Tab bar */
+    .tab-bar { display: flex; gap: 5px; margin-bottom: 8px; flex-shrink: 0; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 5px 13px; border-radius: 14px; border: none;
+      background: var(--panel); color: var(--text-dim);
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .tab-btn:hover  { background: var(--accent2); color: #fff; }
+    .tab-btn.active { background: var(--accent);  color: #fff; }
+
+    /* Table host */
+    .table-host {
+      flex: 1; background: var(--card); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+
+    /* Tab panels */
+    .tab-panel { display: none; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
+    .tab-panel.active { display: flex; }
+
+    /* Data tables */
+    .tbl-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--card); color: var(--text-dim);
+      font-size: 11px; font-weight: 600; padding: 8px 12px;
+      text-align: left; position: sticky; top: 0;
+      cursor: pointer; user-select: none; z-index: 5;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th:hover { color: var(--text); }
+    tbody tr { border-bottom: 1px solid rgba(42,47,69,.25); transition: background .08s; }
+    tbody tr:nth-child(even) { background: var(--row-alt); }
+    tbody tr:hover  { background: var(--row-hover); }
+    tbody tr.sel    { background: var(--sel-bg) !important; }
+    td { padding: 5px 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+    td.center { text-align: center; }
+    .cat-high  { color: var(--green); }
+    .cat-low   { color: var(--yellow); }
+    .cat-zero  { color: var(--orange); }
+    .cat-error { color: var(--text-muted); }
+    .cat-safe  { color: var(--green); }
+    .cat-scan  { color: var(--green); }
+    .tbl-footer {
+      display: flex; align-items: center; padding: 5px 12px;
+      border-top: 1px solid var(--border); flex-shrink: 0; gap: 8px;
+    }
+    .row-count { font-size: 10px; color: var(--text-muted); margin-left: auto; }
+    .btn-sm { padding: 4px 10px; font-size: 10px; border-radius: 6px; }
+
+    /* Config / ctrl bars */
+    .config-bar {
+      background: var(--panel); border-radius: 0; padding: 8px 12px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .form-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+    .form-row:last-child { margin-bottom: 0; }
+    .form-label { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+    .field-sm {
+      background: var(--input-bg); border: 1px solid var(--border);
+      color: var(--text); padding: 5px 8px; border-radius: 7px;
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      outline: none; transition: border-color .15s;
+    }
+    .field-sm:focus { border-color: var(--accent); }
+    .chk-lbl { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); cursor: pointer; }
+    .chk-lbl input { accent-color: var(--accent); }
+    .ctrl-bar {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .ctrl-spacer { flex: 1; }
+    .status-sm { font-size: 10px; color: var(--text-muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Sub-tab bar for <10 */
+    .sub-tab-bar {
+      display: flex; gap: 4px; padding: 6px 8px 0;
+      overflow-x: auto; flex-shrink: 0; border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .sub-tab-bar::-webkit-scrollbar { display: none; }
+    .sub-tab-btn {
+      padding: 4px 12px; border-radius: 13px; border: 1px solid;
+      background: var(--panel); font-family: inherit; font-size: 10px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all .15s; line-height: 1.4;
+    }
+    .sub-placeholder { font-size: 10px; color: var(--text-muted); padding: 6px 8px; }
+
+    /* Year filter */
+    .yr-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 5px 10px; background: rgba(26,29,43,.5); flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .yr-bar label { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+    .yr-bar span  { font-size: 10px; color: var(--text-muted); }
+    .yr-input {
+      width: 62px; background: var(--input-bg); border: 1px solid var(--border);
+      color: var(--text); padding: 3px 7px; border-radius: 6px;
+      font-size: 10px; font-family: 'JetBrains Mono', monospace; outline: none;
+    }
+    .yr-input:focus { border-color: var(--accent); }
+
+    /* Low sub content */
+    #low-content { flex: 1; position: relative; overflow: hidden; }
+    .low-sub-frame { position: absolute; inset: 0; display: none; flex-direction: column; }
+    .low-sub-frame.show { display: flex; }
+
+    /* Split panel (Clean / Bulk) */
+    .split-wrap { flex: 1; display: flex; gap: 8px; padding: 8px; overflow: hidden; min-height: 0; }
+    .split-left  {
+      width: 240px; min-width: 200px; display: flex; flex-direction: column;
+      background: var(--panel); border-radius: 10px; overflow: hidden;
+    }
+    .split-right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .split-lbl { font-size: 11px; font-weight: 600; padding: 8px 10px 4px; }
+    .textarea-field {
+      flex: 1; background: var(--input-bg); border: 1px solid var(--border);
+      color: var(--text); padding: 8px; border-radius: 8px;
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      resize: none; outline: none; transition: border-color .15s;
+      min-height: 0;
+    }
+    .textarea-field:focus { border-color: var(--accent); }
+    .textarea-field.green-text { color: var(--green); }
+    .clean-input-wrap { flex: 1; padding: 0 8px 8px; display: flex; flex-direction: column; }
+
+    /* Log */
+    .log-header { padding: 8px 12px 4px; font-size: 13px; font-weight: 600; color: var(--text-dim); flex-shrink: 0; }
+    .log-console { flex: 1; overflow-y: auto; padding: 6px 12px 12px; }
+    .log-line { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 0; border-bottom: 1px solid rgba(42,47,69,.2); color: var(--text); line-height: 1.6; }
+    .log-ts { color: var(--text-muted); margin-right: 8px; }
+
+    /* Context menu */
+    #ctx-menu {
+      position: fixed; z-index: 9999; display: none;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 0; min-width: 190px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.7);
+    }
+    #ctx-menu.show { display: block; }
+    .ctx-item { padding: 8px 16px; font-size: 12px; cursor: pointer; transition: background .1s; }
+    .ctx-item:hover { background: var(--accent2); color: #fff; }
+
+    /* Animations */
+    @keyframes fadeRow { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+    .fade-in { animation: fadeRow .18s ease-out; }
+  </style>
+</head>
+<body>
+
+<!-- Context Menu -->
+<div id="ctx-menu">
+  <div class="ctx-item" onclick="ctxCopySel()">📋 Copy Selected</div>
+  <div class="ctx-item" onclick="ctxCopyAll()">📋 Copy All in Tab</div>
+</div>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+
+  <div class="sb-header">
+    <span class="sb-header-icon">⚡</span>
+    <div>
+      <div class="sb-header-title">Domain History Checker</div>
+      <div class="sb-header-sub">Wayback Machine CDX — Web Edition</div>
+    </div>
+  </div>
+
+  <div class="sb-conn">
+    <span class="conn-dot" id="conn-dot"></span>
+    <span id="conn-status">Connecting…</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Domain file -->
+  <div class="sb-section">
+    <span class="field-label">📄 Domain List</span>
+    <div class="file-row">
+      <span class="file-input-text" id="domain-fname">domain_list.txt</span>
+      <label class="btn-browse" for="domain-file-inp" title="Upload file .txt">…</label>
+      <input type="file" id="domain-file-inp" accept=".txt" style="display:none" onchange="loadDomainFile(this)">
+    </div>
+    <div class="sub-hint" id="domain-hint">Chưa tải file</div>
+  </div>
+
+  <!-- Proxy file -->
+  <div class="sb-section">
+    <span class="field-label">🌐 Proxy File  (host:port:user:pass)</span>
+    <div class="file-row">
+      <span class="file-input-text" id="proxy-fname">proxy_list.txt</span>
+      <label class="btn-browse" for="proxy-file-inp" title="Upload file .txt">…</label>
+      <input type="file" id="proxy-file-inp" accept=".txt" style="display:none" onchange="loadProxyFile(this)">
+    </div>
+    <div class="sub-hint" id="proxy-hint">Không dùng proxy — kết nối trực tiếp</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Threads -->
+  <div class="sb-section">
+    <span class="field-label" id="thread-lbl">🧵 Threads: 20</span>
+    <input type="range" min="1" max="100" value="20" id="thread-slider"
+           oninput="document.getElementById('thread-lbl').textContent='🧵 Threads: '+this.value">
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Progress -->
+  <div class="sb-section">
+    <div style="font-size:10px;color:var(--text-muted);margin-bottom:5px;" id="status-lbl">Idle — upload domain file</div>
+    <div class="progress-wrap" style="margin-bottom:7px;">
+      <div class="progress-fill" id="main-prog"></div>
+    </div>
+    <div class="chips-row">
+      <div class="chip">
+        <span class="chip-lbl">Done</span>
+        <span class="chip-val" style="color:var(--green);" id="chip-done">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-lbl">Error</span>
+        <span class="chip-val" style="color:var(--red);" id="chip-err">0</span>
+      </div>
+      <div class="chip">
+        <span class="chip-lbl">% Done</span>
+        <span class="chip-val" style="color:var(--yellow);" id="chip-pct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Action buttons -->
+  <div class="sb-section">
+    <button class="btn btn-primary" style="width:100%;margin-bottom:5px;" id="btn-start" onclick="startCheck()">▶  Start Checking</button>
+    <button class="btn btn-danger"  style="width:100%;margin-bottom:5px;" id="btn-stop"  onclick="stopTask('check')" disabled>⏹  Stop</button>
+    <div class="sb-btn-group">
+      <button class="btn btn-ghost" onclick="exportData('check')">💾 Export</button>
+      <button class="btn btn-ghost" style="color:var(--text-muted);" onclick="clearAll()">🗑 Clear</button>
+    </div>
+  </div>
+
+  <div style="flex:1;"></div>
+  <div class="sb-clock" id="sb-clock"></div>
+</aside>
+
+<!-- ══ MAIN ════════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- Top chips bar -->
+  <div class="topbar">
+    <div class="top-chip">
+      <span class="tc-lbl">Total</span>
+      <span class="tc-val" style="color:var(--text-dim);" id="tc-total">0</span>
+    </div>
+    <div class="top-chip">
+      <span class="tc-lbl">≥10 Hist</span>
+      <span class="tc-val" style="color:var(--green);" id="tc-high">0</span>
+    </div>
+    <div class="top-chip">
+      <span class="tc-lbl">&lt;10 Hist</span>
+      <span class="tc-val" style="color:var(--yellow);" id="tc-low">0</span>
+    </div>
+    <div class="top-chip">
+      <span class="tc-lbl">No Hist</span>
+      <span class="tc-val" style="color:var(--orange);" id="tc-zero">0</span>
+    </div>
+    <div class="top-chip">
+      <span class="tc-lbl">Errors</span>
+      <span class="tc-val" style="color:var(--red);" id="tc-err">0</span>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tbtn-all"   onclick="switchTab('all')">📋 All</button>
+      <button class="tab-btn"        id="tbtn-high"  onclick="switchTab('high')">🔥 ≥10</button>
+      <button class="tab-btn"        id="tbtn-low"   onclick="switchTab('low')">📌 &lt;10</button>
+      <button class="tab-btn"        id="tbtn-scan"  onclick="switchTab('scan')">🔍 Quét Domain</button>
+      <button class="tab-btn"        id="tbtn-clean" onclick="switchTab('clean')">🧹 Check Sạch</button>
+      <button class="tab-btn"        id="tbtn-bulk"  onclick="switchTab('bulk')">✅ Bulk Check</button>
+      <button class="tab-btn"        id="tbtn-log"   onclick="switchTab('log')">📝 System Logs</button>
+    </div>
+
+    <div class="table-host">
+
+      <!-- ── ALL ── -->
+      <div class="tab-panel active" id="tab-all">
+        <div class="tbl-wrap">
+          <table id="tbl-all">
+            <thead><tr>
+              <th onclick="sortTbl('tbl-all',0)">Domain Name ↕</th>
+              <th onclick="sortTbl('tbl-all',1)" style="width:130px;text-align:center;">History Count ↕</th>
+              <th onclick="sortTbl('tbl-all',2)" style="width:160px;text-align:center;">Category ↕</th>
+            </tr></thead>
+            <tbody id="tbody-all"></tbody>
+          </table>
+        </div>
+        <div class="tbl-footer">
+          <button class="btn btn-outline btn-sm" onclick="copyAllFromTable('tbl-all',0)">📋 Copy All</button>
+          <span class="row-count" id="cnt-all">0 domains</span>
+        </div>
+      </div>
+
+      <!-- ── HIGH ── -->
+      <div class="tab-panel" id="tab-high">
+        <div class="tbl-wrap">
+          <table id="tbl-high">
+            <thead><tr>
+              <th onclick="sortTbl('tbl-high',0)">Domain Name ↕</th>
+              <th onclick="sortTbl('tbl-high',1)" style="width:130px;text-align:center;">Count ↕</th>
+              <th onclick="sortTbl('tbl-high',2)" style="width:160px;text-align:center;">Category ↕</th>
+            </tr></thead>
+            <tbody id="tbody-high"></tbody>
+          </table>
+        </div>
+        <div class="tbl-footer">
+          <button class="btn btn-outline btn-sm" onclick="copyAllFromTable('tbl-high',0)">📋 Copy All</button>
+          <span class="row-count" id="cnt-high">0 domains</span>
+        </div>
+      </div>
+
+      <!-- ── < 10 ── -->
+      <div class="tab-panel" id="tab-low">
+        <div class="sub-tab-bar" id="low-sub-bar">
+          <span class="sub-placeholder" id="low-placeholder">Sub-tabs xuất hiện khi tìm thấy domain &lt;10…</span>
+        </div>
+        <div class="yr-bar">
+          <label>🗓 Lọc năm:</label>
+          <span>Từ</span>
+          <input type="text" class="yr-input" id="yr-from" placeholder="2005">
+          <span>đến</span>
+          <input type="text" class="yr-input" id="yr-to"   placeholder="2025">
+          <button class="btn btn-primary btn-sm" onclick="applyYrFilter()">Lọc</button>
+          <button class="btn btn-ghost   btn-sm" onclick="resetYrFilter()">Reset</button>
+          <span style="font-size:10px;color:var(--text-muted);" id="yr-filter-lbl"></span>
+        </div>
+        <div id="low-content"></div>
+        <div class="tbl-footer">
+          <span class="row-count" id="cnt-low">0 domains</span>
+        </div>
+      </div>
+
+      <!-- ── SCAN ── -->
+      <div class="tab-panel" id="tab-scan">
+        <div class="config-bar">
+          <div class="form-row">
+            <span class="form-label">🌐 Domain:</span>
+            <input type="text" class="field-sm" id="scan-domain" placeholder="uk.com / in.net" style="width:140px;">
+            <span class="form-label">Năm từ:</span>
+            <input type="text" class="field-sm" id="scan-from" value="2005" style="width:58px;">
+            <span class="form-label">đến:</span>
+            <input type="text" class="field-sm" id="scan-to" value="2024" style="width:58px;">
+            <span class="form-label">PageSize:</span>
+            <input type="text" class="field-sm" id="scan-pagesize" value="200" style="width:58px;">
+            <span class="form-label">MaxOff:</span>
+            <input type="text" class="field-sm" id="scan-maxoff" value="5000" style="width:68px;">
+          </div>
+          <div class="form-row">
+            <label class="chk-lbl"><input type="checkbox" id="scan-clean" checked> 🧹 Clean tracking params</label>
+            <label class="chk-lbl" style="margin-left:16px;"><input type="checkbox" id="scan-ok200"> ✅ HTTP 200 only</label>
+          </div>
+        </div>
+        <div class="ctrl-bar">
+          <button class="btn btn-success" id="scan-btn-start" onclick="startScan()">🔍 Start Scan</button>
+          <button class="btn btn-danger"  id="scan-btn-stop"  onclick="stopTask('scan')" disabled>⏹ Stop</button>
+          <button class="btn btn-ghost"   onclick="exportData('scan')">💾 Export</button>
+          <button class="btn btn-outline" style="color:var(--green);" onclick="copyScanAll()">📋 Copy All</button>
+          <button class="btn btn-ghost"   onclick="clearScan()">🗑 Clear</button>
+          <span class="ctrl-spacer"></span>
+          <span class="status-sm" id="scan-status">Idle — nhập domain và bấm Start Scan</span>
+          <div class="progress-wrap" style="width:130px;flex-shrink:0;">
+            <div class="progress-fill green" id="scan-prog"></div>
+          </div>
+        </div>
+        <div class="tbl-wrap" style="margin:0 8px 8px;">
+          <table id="tbl-scan">
+            <thead><tr>
+              <th onclick="sortTbl('tbl-scan',0)">Domain (đã chuyển đổi) ↕</th>
+              <th onclick="sortTbl('tbl-scan',1)" style="width:110px;text-align:center;">Year Found ↕</th>
+            </tr></thead>
+            <tbody id="tbody-scan"></tbody>
+          </table>
+        </div>
+        <div class="tbl-footer">
+          <span class="row-count" id="cnt-scan">0 domains found</span>
+        </div>
+      </div>
+
+      <!-- ── CLEAN ── -->
+      <div class="tab-panel" id="tab-clean">
+        <div class="ctrl-bar">
+          <button class="btn btn-success" id="clean-btn-start" onclick="startClean()">▶ Start Check</button>
+          <button class="btn btn-danger"  id="clean-btn-stop"  onclick="stopTask('clean')" disabled>⏹ Stop</button>
+          <button class="btn btn-outline" style="color:var(--green);" onclick="copyCleanAll()">📋 Copy All</button>
+          <button class="btn btn-ghost"   onclick="exportData('clean')">💾 Export</button>
+          <button class="btn btn-ghost"   onclick="clearClean()">🗑 Clear</button>
+          <span class="ctrl-spacer"></span>
+          <span class="status-sm" id="clean-status">Idle — dán domain và bấm Start Check</span>
+          <div class="progress-wrap" style="width:130px;flex-shrink:0;">
+            <div class="progress-fill green" id="clean-prog"></div>
+          </div>
+        </div>
+        <div class="split-wrap">
+          <div class="split-left">
+            <div class="split-lbl" style="color:var(--text-dim);">📋 Danh sách domain</div>
+            <div class="clean-input-wrap">
+              <textarea class="textarea-field" id="clean-input" style="height:100%"
+                placeholder="# Dán domain vào đây&#10;# Bỏ qua dòng bắt đầu = #&#10;example.com&#10;test.net"></textarea>
+            </div>
+            <div class="sub-hint" style="padding:0 10px 8px;">Bỏ qua dòng bắt đầu bằng #</div>
+          </div>
+          <div class="split-right">
+            <div class="split-lbl" style="color:var(--green);" id="clean-count-lbl">✅ 0 clean domains</div>
+            <div class="tbl-wrap" style="flex:1;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+              <table id="tbl-clean">
+                <thead><tr>
+                  <th>Domain (Clean)</th>
+                  <th style="width:140px;text-align:center;">Status</th>
+                </tr></thead>
+                <tbody id="tbody-clean"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BULK ── -->
+      <div class="tab-panel" id="tab-bulk">
+        <div class="ctrl-bar">
+          <button class="btn btn-success" id="bulk-btn-start" onclick="startBulk()">🚀 Start Bulk Check</button>
+          <button class="btn btn-danger"  id="bulk-btn-stop"  onclick="stopTask('bulk')" disabled>⏹ Stop</button>
+          <button class="btn btn-outline" onclick="copyBulkAll()">📋 Copy Available</button>
+          <span class="ctrl-spacer"></span>
+          <span class="status-sm" id="bulk-status">Idle</span>
+          <div class="progress-wrap" style="width:140px;flex-shrink:0;">
+            <div class="progress-fill green" id="bulk-prog"></div>
+          </div>
+        </div>
+        <div class="split-wrap">
+          <div class="split-right" style="margin-right:4px;">
+            <div class="split-lbl" style="color:var(--text-dim);">📥 Dán Domains vào đây:</div>
+            <textarea class="textarea-field" id="bulk-input" style="flex:1;"
+              placeholder="example.com&#10;test.net&#10;..."></textarea>
+          </div>
+          <div class="split-right">
+            <div class="split-lbl" id="bulk-count-lbl" style="color:var(--green);">✅ 0 domains Available:</div>
+            <textarea class="textarea-field green-text" id="bulk-output" style="flex:1;" readonly
+              placeholder="Available domains sẽ xuất hiện ở đây..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── LOG ── -->
+      <div class="tab-panel" id="tab-log">
+        <div class="log-header">📋 Tiên Đoán Hệ Thống (Log System)</div>
+        <div class="log-console" id="log-console"></div>
+      </div>
+
+    </div><!-- /table-host -->
+  </div><!-- /content-area -->
+</main>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════════════════
+let socket;
+let domainsText  = '';
+let proxiesText  = '';
+let currentTab   = 'all';
+let currentLow   = null;
+let lowSubs      = {};      // count -> { btn, frame, tbody, items[], countLbl }
+let scanFound    = new Set();
+let cleanSafe    = [];
+let bulkAvail    = [];
+let ctxTable     = null;
+let stats        = { total:0, high:0, low:0, zero:0, err:0 };
+
+const SUB_COLORS = {
+  1:'#64b5f6',2:'#4fc3f7',3:'#4dd0e1',
+  4:'#4db6ac',5:'#81c784',6:'#aed581',
+  7:'#fff176',8:'#ffb74d',9:'#ff8a65'
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════════════════════════════════════
+function tickClock() {
+  const n = new Date();
+  const pad = v => String(v).padStart(2,'0');
+  document.getElementById('sb-clock').textContent =
+    `🕐  ${pad(n.getDate())}/${pad(n.getMonth()+1)}/${n.getFullYear()}   ${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SOCKET.IO
+// ══════════════════════════════════════════════════════════════════════════════
+function initSocket() {
+  socket = io();
+
+  socket.on('connect', () => {
+    document.getElementById('conn-dot').classList.add('on');
+    document.getElementById('conn-status').textContent = 'Connected';
+    logWrite('🟢 Kết nối server thành công.');
+  });
+  socket.on('disconnect', () => {
+    document.getElementById('conn-dot').classList.remove('on');
+    document.getElementById('conn-status').textContent = 'Disconnected';
+    logWrite('🔴 Mất kết nối!');
+  });
+  socket.on('log',          d => logWrite(d.msg));
+  socket.on('error',        d => logWrite(`❌ [${d.task}] ${d.msg}`));
+  socket.on('task_started', onTaskStarted);
+  socket.on('task_done',    onTaskDone);
+  socket.on('check_result', handleCheckResult);
+  socket.on('scan_result',  handleScanResult);
+  socket.on('clean_result', handleCleanResult);
+  socket.on('bulk_result',  handleBulkResult);
+  socket.on('export_data',  d => downloadText(`export_${d.task}_${Date.now()}.txt`, d.content));
+}
+
+function onTaskStarted(d) {
+  if (d.task === 'check') {
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').disabled  = false;
+    document.getElementById('status-lbl').textContent = `Checking ${d.total} domains…`;
+  }
+}
+function onTaskDone(d) {
+  if (d.task === 'check') {
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled  = true;
+    autoFillYrFilter();
+  } else if (d.task === 'scan') {
+    document.getElementById('scan-btn-start').disabled = false;
+    document.getElementById('scan-btn-stop').disabled  = true;
+    document.getElementById('scan-status').textContent = `Done — ${d.total_found} unique domains`;
+  } else if (d.task === 'clean') {
+    document.getElementById('clean-btn-start').disabled = false;
+    document.getElementById('clean-btn-stop').disabled  = true;
+    document.getElementById('clean-status').textContent = `Done — ${d.safe_count}/${d.total} clean`;
+  } else if (d.task === 'bulk') {
+    document.getElementById('bulk-btn-start').disabled = false;
+    document.getElementById('bulk-btn-stop').disabled  = true;
+    document.getElementById('bulk-status').textContent = `Done — ${d.available_count} available`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// FILE LOADING
+// ══════════════════════════════════════════════════════════════════════════════
+function loadDomainFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  document.getElementById('domain-fname').textContent = f.name;
+  const r = new FileReader();
+  r.onload = e => {
+    domainsText = e.target.result;
+    const n = domainsText.split('\n').filter(l=>l.trim()).length;
+    document.getElementById('domain-hint').textContent = `✓ ${n} domains loaded`;
+    logWrite(`📄 File domain: ${f.name} — ${n} domains`);
+  };
+  r.readAsText(f);
+}
+function loadProxyFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  document.getElementById('proxy-fname').textContent = f.name;
+  const r = new FileReader();
+  r.onload = e => {
+    proxiesText = e.target.result;
+    const n = proxiesText.split('\n').filter(l=>l.trim()&&l.includes(':')).length;
+    document.getElementById('proxy-hint').textContent = `✓ ${n} proxies loaded`;
+    logWrite(`🌐 File proxy: ${f.name} — ${n} proxies`);
+  };
+  r.readAsText(f);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════════════════════
+const TABS = ['all','high','low','scan','clean','bulk','log'];
+function switchTab(name) {
+  currentTab = name;
+  TABS.forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('active', t===name);
+    document.getElementById(`tbtn-${t}`).classList.toggle('active', t===name);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DOMAIN HISTORY CHECK
+// ══════════════════════════════════════════════════════════════════════════════
+function startCheck() {
+  if (!domainsText.trim()) { alert('Hãy upload file domain trước!'); return; }
+  clearAll();
+  socket.emit('start_check', {
+    domains: domainsText,
+    proxies: proxiesText,
+    threads: document.getElementById('thread-slider').value
+  });
+}
+function stopTask(task) {
+  socket.emit('stop_task', { task });
+  if (task==='check') { document.getElementById('btn-stop').disabled=true; }
+  if (task==='scan')  { document.getElementById('scan-btn-stop').disabled=true; }
+  if (task==='clean') { document.getElementById('clean-btn-stop').disabled=true; }
+  if (task==='bulk')  { document.getElementById('bulk-btn-stop').disabled=true; }
+}
+
+function handleCheckResult(d) {
+  const {domain,count,error,yr_min,yr_max,cat,done,total,pct,ok,err} = d;
+  // Sidebar stats
+  document.getElementById('chip-done').textContent = ok;
+  document.getElementById('chip-err').textContent  = err;
+  document.getElementById('chip-pct').textContent  = pct+'%';
+  document.getElementById('main-prog').style.width = pct+'%';
+  document.getElementById('status-lbl').textContent = `${done}/${total} — ${pct}%`;
+  // All table
+  const cntStr   = error ? '—' : String(count);
+  const catLabel = error ? 'Error' : (count>=10 ? `≥10 (${count})` : count>0 ? `Count: ${count}` : 'No History');
+  addRow('all', domain, cntStr, catLabel, cat, count);
+  if (cat==='high') { addRow('high', domain, cntStr, catLabel, cat, count); stats.high++; }
+  if (cat==='low')  { addToLowSub(domain, count, yr_min, yr_max); stats.low++; }
+  if (cat==='zero') stats.zero++;
+  if (cat==='error') stats.err++;
+  stats.total++;
+  updateTopChips();
+}
+
+// ── TABLE HELPERS ─────────────────────────────────────────────────────────────
+function addRow(key, domain, cntStr, catLabel, catCls, numCount) {
+  const tbody = document.getElementById(`tbody-${key}`);
+  const tr = document.createElement('tr');
+  tr.className = 'fade-in';
+  tr.dataset.domain = domain;
+  tr.dataset.count  = isNaN(numCount) ? -1 : numCount;
+  tr.innerHTML = `
+    <td class="cat-${catCls}">${esc(domain)}</td>
+    <td class="center">${esc(cntStr)}</td>
+    <td class="center">${esc(catLabel)}</td>`;
+  tr.addEventListener('click', rowClickHandler);
+  tr.addEventListener('contextmenu', rowCtxHandler);
+  if (key==='all'||key==='high') { insertSorted(tbody, tr, numCount); }
+  else { tbody.appendChild(tr); }
+  const lbl = document.getElementById(`cnt-${key}`);
+  if (lbl) lbl.textContent = `${tbody.children.length} domains`;
+}
+
+function insertSorted(tbody, newRow, count) {
+  if (isNaN(count)||count<0) { tbody.appendChild(newRow); return; }
+  const rows = Array.from(tbody.children);
+  const before = rows.find(r => parseInt(r.dataset.count||'-1') < count);
+  if (before) tbody.insertBefore(newRow, before);
+  else tbody.appendChild(newRow);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// < 10 DYNAMIC SUB-TABS
+// ══════════════════════════════════════════════════════════════════════════════
+function addToLowSub(domain, count, yr_min, yr_max) {
+  if (!lowSubs[count]) createLowSub(count);
+  const sub = lowSubs[count];
+  sub.items.push({domain, yr_min, yr_max});
+  if (passesYrFilter(yr_min, yr_max)) {
+    appendLowRow(sub.tbody, domain, count, yr_min, yr_max, sub.items.length);
+  }
+  updateLowCount();
+  if (sub.countLbl) sub.countLbl.textContent = `${sub.items.length} domains`;
+}
+
+function createLowSub(count) {
+  const color = SUB_COLORS[count] || '#f5c518';
+  // Remove placeholder
+  const ph = document.getElementById('low-placeholder');
+  if (ph) ph.remove();
+  // Sub-tab button
+  const btn = document.createElement('button');
+  btn.className = 'sub-tab-btn';
+  btn.style.color = color;
+  btn.style.borderColor = color;
+  btn.textContent = ` ${count} Hist `;
+  btn.onclick = () => switchLowSub(count);
+  document.getElementById('low-sub-bar').appendChild(btn);
+  // Frame
+  const frame = document.createElement('div');
+  frame.className = 'low-sub-frame';
+  frame.id = `low-frame-${count}`;
+  // Table
+  const wrap = document.createElement('div');
+  wrap.className = 'tbl-wrap';
+  wrap.style.flex = '1';
+  const table = document.createElement('table');
+  table.id = `tbl-low-${count}`;
+  const thead = document.createElement('thead');
+  thead.innerHTML = `<tr>
+    <th onclick="sortLowTbl(${count},0)">Domain Name ↕</th>
+    <th style="width:90px;text-align:center;" onclick="sortLowTbl(${count},1)">Hist ↕</th>
+    <th style="width:110px;text-align:center;" onclick="sortLowTbl(${count},2)">Year Range ↕</th>
+    <th style="width:44px;text-align:center;">#</th>
+  </tr>`;
+  const tbody = document.createElement('tbody');
+  tbody.id = `tbody-low-${count}`;
+  table.appendChild(thead); table.appendChild(tbody);
+  wrap.appendChild(table); frame.appendChild(wrap);
+  // Footer
+  const foot = document.createElement('div');
+  foot.className = 'tbl-footer';
+  const cpBtn = document.createElement('button');
+  cpBtn.className = 'btn btn-outline btn-sm';
+  cpBtn.textContent = '📋 Copy All Hits Này';
+  cpBtn.onclick = () => copyAllLow(count);
+  const countLbl = document.createElement('span');
+  countLbl.className = 'row-count';
+  countLbl.textContent = '0 domains';
+  foot.appendChild(cpBtn); foot.appendChild(countLbl);
+  frame.appendChild(foot);
+  document.getElementById('low-content').appendChild(frame);
+
+  lowSubs[count] = { btn, frame, tbody, items:[], countLbl };
+
+  // Auto-switch to lowest
+  const counts = Object.keys(lowSubs).map(Number).sort((a,b)=>a-b);
+  if (currentLow===null || count < currentLow) switchLowSub(count);
+}
+
+function switchLowSub(count) {
+  Object.entries(lowSubs).forEach(([c, sub]) => {
+    sub.frame.classList.remove('show');
+    const col = SUB_COLORS[parseInt(c)] || '#f5c518';
+    sub.btn.style.background = 'var(--panel)';
+    sub.btn.style.color = col;
+  });
+  const sub = lowSubs[count];
+  sub.frame.classList.add('show');
+  const col = SUB_COLORS[count] || '#f5c518';
+  sub.btn.style.background = col;
+  sub.btn.style.color = '#fff';
+  currentLow = count;
+}
+
+function appendLowRow(tbody, domain, count, yr_min, yr_max, rank) {
+  const yrStr = (yr_min==null) ? '—' : (yr_min===yr_max ? `${yr_min}` : `${yr_min}–${yr_max}`);
+  const color = SUB_COLORS[count] || '#f5c518';
+  const n = tbody.children.length;
+  const tr = document.createElement('tr');
+  tr.className = 'fade-in';
+  tr.dataset.domain = domain;
+  tr.dataset.yrMin  = yr_min ?? '';
+  tr.dataset.yrMax  = yr_max ?? '';
+  tr.innerHTML = `
+    <td style="color:${color};">${esc(domain)}</td>
+    <td class="center">${count}</td>
+    <td class="center">${yrStr}</td>
+    <td class="center">${n+1}</td>`;
+  tr.addEventListener('click', rowClickHandler);
+  tr.addEventListener('contextmenu', rowCtxHandler);
+  tbody.appendChild(tr);
+}
+
+function updateLowCount() {
+  let total = Object.values(lowSubs).reduce((s,sub)=>s+sub.items.length,0);
+  document.getElementById('cnt-low').textContent = `${total} domains`;
+}
+
+// Year filter
+function passesYrFilter(yr_min, yr_max) {
+  const fFrom = parseInt(document.getElementById('yr-from').value);
+  const fTo   = parseInt(document.getElementById('yr-to').value);
+  if (isNaN(fFrom)&&isNaN(fTo)) return true;
+  if (yr_min==null||yr_max==null) return true;
+  if (!isNaN(fFrom)&&yr_max<fFrom) return false;
+  if (!isNaN(fTo)  &&yr_min>fTo)   return false;
+  return true;
+}
+
+function applyYrFilter() {
+  let shown = 0;
+  Object.entries(lowSubs).forEach(([c, sub]) => {
+    const count = parseInt(c);
+    sub.tbody.innerHTML = ''; let n=0;
+    sub.items.forEach(item => {
+      if (passesYrFilter(item.yr_min, item.yr_max)) {
+        appendLowRow(sub.tbody, item.domain, count, item.yr_min, item.yr_max, n+1);
+        n++;
+      }
+    });
+    shown += n;
+    if (sub.countLbl) sub.countLbl.textContent = `${n}/${sub.items.length} domains`;
+  });
+  const fFrom = document.getElementById('yr-from').value || '*';
+  const fTo   = document.getElementById('yr-to').value   || '*';
+  const lbl   = document.getElementById('yr-filter-lbl');
+  lbl.textContent = `Lọc: ${fFrom}–${fTo} → ${shown} kết quả`;
+  lbl.style.color = 'var(--accent)';
+}
+
+function resetYrFilter() {
+  document.getElementById('yr-from').value = '';
+  document.getElementById('yr-to').value   = '';
+  document.getElementById('yr-filter-lbl').textContent = '';
+  document.getElementById('yr-filter-lbl').style.color = '';
+  applyYrFilter();
+}
+
+function autoFillYrFilter() {
+  let gMin=null, gMax=null;
+  Object.values(lowSubs).forEach(sub => sub.items.forEach(i => {
+    if(i.yr_min!=null&&(gMin==null||i.yr_min<gMin)) gMin=i.yr_min;
+    if(i.yr_max!=null&&(gMax==null||i.yr_max>gMax)) gMax=i.yr_max;
+  }));
+  if(gMin!=null) document.getElementById('yr-from').value = gMin;
+  if(gMax!=null) document.getElementById('yr-to').value   = gMax;
+  if(gMin!=null||gMax!=null) {
+    const lbl = document.getElementById('yr-filter-lbl');
+    lbl.textContent = `📅 Dữ liệu: ${gMin}–${gMax}`;
+    lbl.style.color = 'var(--green)';
+    logWrite(`📅 Year range auto: ${gMin}–${gMax} (tab <10)`);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SCAN
+// ══════════════════════════════════════════════════════════════════════════════
+function startScan() {
+  const domain = document.getElementById('scan-domain').value.trim();
+  if (!domain) { alert('Nhập domain cần quét!'); return; }
+  clearScan();
+  document.getElementById('scan-btn-start').disabled = true;
+  document.getElementById('scan-btn-stop').disabled  = false;
+  document.getElementById('scan-status').textContent = 'Starting…';
+  socket.emit('start_scan', {
+    domain,
+    y_from:    document.getElementById('scan-from').value,
+    y_to:      document.getElementById('scan-to').value,
+    pagesize:  document.getElementById('scan-pagesize').value,
+    maxoff:    document.getElementById('scan-maxoff').value,
+    clean:     document.getElementById('scan-clean').checked,
+    ok200:     document.getElementById('scan-ok200').checked,
+    proxies:   proxiesText,
+    threads:   document.getElementById('thread-slider').value
+  });
+}
+
+function handleScanResult(d) {
+  if (d.type==='chunk') {
+    (d.found||[]).forEach(h => {
+      if (!scanFound.has(h)) {
+        scanFound.add(h);
+        const tbody = document.getElementById('tbody-scan');
+        const tr = document.createElement('tr'); tr.className='fade-in';
+        tr.dataset.domain = h;
+        tr.innerHTML = `<td class="cat-scan">${esc(h)}</td><td class="center">${d.year}</td>`;
+        tr.addEventListener('click', rowClickHandler);
+        tr.addEventListener('contextmenu', rowCtxHandler);
+        tbody.appendChild(tr);
+      }
+    });
+    document.getElementById('cnt-scan').textContent = `${scanFound.size} domains found`;
+    document.getElementById('scan-status').textContent = `[${d.year}] off ${d.offset}: +${d.new_added} new (total ${d.total})`;
+  } else if (d.type==='year_done') {
+    document.getElementById('scan-prog').style.width = d.pct+'%';
+    document.getElementById('scan-status').textContent = `Year ${d.done_years}/${d.total_years} done | ${d.total_found} found`;
+  }
+}
+
+function clearScan() {
+  document.getElementById('tbody-scan').innerHTML='';
+  scanFound.clear();
+  document.getElementById('cnt-scan').textContent='0 domains found';
+  document.getElementById('scan-prog').style.width='0%';
+  document.getElementById('scan-status').textContent='Idle';
+}
+function copyScanAll() {
+  if (!scanFound.size) { alert('Chưa có domain nào!'); return; }
+  navigator.clipboard.writeText([...scanFound].sort().join('\n'));
+  logWrite(`📋 Copied ${scanFound.size} scan domains.`);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CLEAN CHECK
+// ══════════════════════════════════════════════════════════════════════════════
+function startClean() {
+  const text = document.getElementById('clean-input').value.trim();
+  if (!text) { alert('Nhập domain vào textarea!'); return; }
+  clearClean();
+  document.getElementById('clean-btn-start').disabled = true;
+  document.getElementById('clean-btn-stop').disabled  = false;
+  document.getElementById('clean-status').textContent = 'Checking…';
+  socket.emit('start_clean', {
+    domains: text,
+    proxies: proxiesText,
+    threads: document.getElementById('thread-slider').value
+  });
+}
+
+function handleCleanResult(d) {
+  document.getElementById('clean-prog').style.width = d.pct+'%';
+  document.getElementById('clean-status').textContent = `${d.done}/${d.total} — ${d.safe_count} clean`;
+  if (d.is_safe) {
+    cleanSafe.push(d.domain);
+    const tbody = document.getElementById('tbody-clean');
+    const tr = document.createElement('tr'); tr.className='fade-in';
+    tr.dataset.domain = d.domain;
+    tr.innerHTML = `<td class="cat-safe">${esc(d.domain)}</td><td class="center">${esc(d.label)}</td>`;
+    tr.addEventListener('click', rowClickHandler);
+    tr.addEventListener('contextmenu', rowCtxHandler);
+    tbody.appendChild(tr);
+    document.getElementById('clean-count-lbl').textContent = `✅ ${cleanSafe.length} clean domains`;
+  }
+}
+
+function copyCleanAll() {
+  if (!cleanSafe.length) { alert('Chưa có domain sạch nào!'); return; }
+  navigator.clipboard.writeText(cleanSafe.join('\n'));
+  logWrite(`📋 Copied ${cleanSafe.length} clean domains.`);
+}
+function clearClean() {
+  document.getElementById('tbody-clean').innerHTML='';
+  cleanSafe=[];
+  document.getElementById('clean-count-lbl').textContent='✅ 0 clean domains';
+  document.getElementById('clean-prog').style.width='0%';
+  document.getElementById('clean-status').textContent='Idle';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BULK CHECK
+// ══════════════════════════════════════════════════════════════════════════════
+function startBulk() {
+  const text = document.getElementById('bulk-input').value.trim();
+  if (!text) { alert('Nhập domain vào textarea!'); return; }
+  document.getElementById('bulk-output').value='';
+  bulkAvail=[];
+  document.getElementById('bulk-count-lbl').textContent='✅ 0 domains Available:';
+  document.getElementById('bulk-prog').style.width='0%';
+  document.getElementById('bulk-btn-start').disabled=true;
+  document.getElementById('bulk-btn-stop').disabled=false;
+  document.getElementById('bulk-status').textContent='Checking…';
+  socket.emit('start_bulk', {
+    domains: text,
+    proxies: proxiesText,
+    threads: document.getElementById('thread-slider').value
+  });
+}
+
+function handleBulkResult(d) {
+  if (d.type==='progress') {
+    document.getElementById('bulk-prog').style.width = d.pct+'%';
+    document.getElementById('bulk-status').textContent = `${d.processed}/${d.total} checked`;
+  } else if (d.type==='found') {
+    d.found.forEach(x => {
+      bulkAvail.push(x);
+      document.getElementById('bulk-output').value += x+'\n';
+    });
+    document.getElementById('bulk-count-lbl').textContent = `✅ ${bulkAvail.length} domains Available:`;
+  }
+}
+
+function copyBulkAll() {
+  if (!bulkAvail.length) { alert('Chưa có domain available nào!'); return; }
+  navigator.clipboard.writeText(bulkAvail.join('\n'));
+  logWrite(`📋 Copied ${bulkAvail.length} available domains.`);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TABLE SORT
+// ══════════════════════════════════════════════════════════════════════════════
+function sortTbl(tableId, colIdx) {
+  const tbody = document.querySelector(`#${tableId} tbody`);
+  if (!tbody) return;
+  const rows = Array.from(tbody.children);
+  const asc  = tbody.dataset.sortCol==colIdx && tbody.dataset.sortDir==='asc';
+  rows.sort((a,b) => {
+    const av = a.cells[colIdx]?.textContent||'';
+    const bv = b.cells[colIdx]?.textContent||'';
+    const an = parseFloat(av), bn = parseFloat(bv);
+    if (!isNaN(an)&&!isNaN(bn)) return asc ? an-bn : bn-an;
+    return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  tbody.dataset.sortCol = colIdx;
+  tbody.dataset.sortDir = asc ? 'desc' : 'asc';
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+function sortLowTbl(count, colIdx) {
+  const sub = lowSubs[count]; if (!sub) return;
+  const tbody = sub.tbody;
+  const rows = Array.from(tbody.children);
+  const asc  = tbody.dataset.sortCol==colIdx && tbody.dataset.sortDir==='asc';
+  rows.sort((a,b)=>{
+    const av=a.cells[colIdx]?.textContent||'';
+    const bv=b.cells[colIdx]?.textContent||'';
+    const an=parseFloat(av),bn=parseFloat(bv);
+    if(!isNaN(an)&&!isNaN(bn)) return asc?an-bn:bn-an;
+    return asc?av.localeCompare(bv):bv.localeCompare(av);
+  });
+  tbody.dataset.sortCol=colIdx;
+  tbody.dataset.sortDir=asc?'desc':'asc';
+  rows.forEach(r=>tbody.appendChild(r));
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ROW SELECTION & COPY
+// ══════════════════════════════════════════════════════════════════════════════
+function rowClickHandler(e) {
+  const tr = e.currentTarget;
+  if (!e.ctrlKey&&!e.shiftKey) {
+    tr.closest('tbody')?.querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel'));
+  }
+  tr.classList.toggle('sel');
+}
+
+function rowCtxHandler(e) {
+  e.preventDefault();
+  ctxTable = e.currentTarget.closest('table');
+  const menu = document.getElementById('ctx-menu');
+  menu.style.left = Math.min(e.clientX, window.innerWidth-200)+'px';
+  menu.style.top  = Math.min(e.clientY, window.innerHeight-80)+'px';
+  menu.classList.add('show');
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('ctx-menu').classList.remove('show');
+});
+
+function ctxCopySel() {
+  if (!ctxTable) return;
+  const sel = ctxTable.querySelectorAll('tbody tr.sel');
+  if (!sel.length) return;
+  const domains = Array.from(sel).map(r=>r.cells[0]?.textContent||'').filter(Boolean);
+  navigator.clipboard.writeText(domains.join('\n'));
+  logWrite(`📋 Copied ${domains.length} selected domain(s).`);
+}
+
+function ctxCopyAll() {
+  if (!ctxTable) return;
+  const rows = ctxTable.querySelectorAll('tbody tr');
+  const domains = Array.from(rows).map(r=>r.cells[0]?.textContent||'').filter(Boolean);
+  navigator.clipboard.writeText(domains.join('\n'));
+  logWrite(`📋 Copied all ${domains.length} domains from table.`);
+}
+
+function copyAllFromTable(tableId, colIdx) {
+  const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+  const vals = Array.from(rows).map(r=>r.cells[colIdx]?.textContent||'').filter(Boolean);
+  if (!vals.length) return;
+  navigator.clipboard.writeText(vals.join('\n'));
+  logWrite(`📋 Copied ${vals.length} domains.`);
+}
+
+function copyAllLow(count) {
+  const sub = lowSubs[count]; if (!sub) return;
+  navigator.clipboard.writeText(sub.items.map(i=>i.domain).join('\n'));
+  logWrite(`📋 Copied ${sub.items.length} (count=${count}) domains.`);
+}
+
+// Ctrl+C hotkey
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key==='c') {
+    const sel = document.querySelectorAll('tbody tr.sel');
+    if (sel.length) {
+      const d = Array.from(sel).map(r=>r.cells[0]?.textContent||'').filter(Boolean);
+      navigator.clipboard.writeText(d.join('\n'));
+      logWrite(`📋 Ctrl+C: ${d.length} domain(s) copied.`);
+    }
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CLEAR
+// ══════════════════════════════════════════════════════════════════════════════
+function clearAll() {
+  ['all','high'].forEach(k => {
+    const tb = document.getElementById(`tbody-${k}`);
+    if (tb) tb.innerHTML='';
+    const lbl = document.getElementById(`cnt-${k}`);
+    if (lbl) lbl.textContent='0 domains';
+  });
+  // Clear low sub-tabs
+  Object.values(lowSubs).forEach(sub => sub.btn.remove());
+  lowSubs={}; currentLow=null;
+  document.getElementById('low-content').innerHTML='';
+  const bar = document.getElementById('low-sub-bar');
+  bar.innerHTML='';
+  const ph = document.createElement('span');
+  ph.className='sub-placeholder'; ph.id='low-placeholder';
+  ph.textContent='Sub-tabs xuất hiện khi tìm thấy domain <10…';
+  bar.appendChild(ph);
+  document.getElementById('cnt-low').textContent='0 domains';
+  document.getElementById('yr-filter-lbl').textContent='';
+  stats={total:0,high:0,low:0,zero:0,err:0};
+  updateTopChips();
+  document.getElementById('main-prog').style.width='0%';
+  document.getElementById('chip-done').textContent='0';
+  document.getElementById('chip-err').textContent='0';
+  document.getElementById('chip-pct').textContent='0%';
+  document.getElementById('status-lbl').textContent='Idle — upload domain file';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TOP CHIPS
+// ══════════════════════════════════════════════════════════════════════════════
+function updateTopChips() {
+  document.getElementById('tc-total').textContent = stats.total;
+  document.getElementById('tc-high').textContent  = stats.high;
+  document.getElementById('tc-low').textContent   = stats.low;
+  document.getElementById('tc-zero').textContent  = stats.zero;
+  document.getElementById('tc-err').textContent   = stats.err;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════════════════════
+function exportData(task) { socket.emit('get_export', { task }); }
+
+function downloadText(filename, text) {
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+  a.download = filename; a.click();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LOG
+// ══════════════════════════════════════════════════════════════════════════════
+function logWrite(msg) {
+  const con  = document.getElementById('log-console');
+  const now  = new Date();
+  const pad  = v => String(v).padStart(2,'0');
+  const ts   = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const div  = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-ts">[${ts}]</span>${esc(msg)}`;
+  con.appendChild(div);
+  con.scrollTop = con.scrollHeight;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════════════════
+initSocket();
+</script>
+</body>
+</html>
